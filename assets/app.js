@@ -323,13 +323,117 @@
     }
   }
 
+  const historyCache = new Map();   // stationId -> parsed sorted series[]
+  const historyPending = new Map(); // stationId -> Promise
+
+  function parseSeriesRows(raw, est) {
+    const map = new Map();
+    if (Array.isArray(raw)) {
+      for (let i = 0; i < raw.length; i++) {
+        const pt = raw[i];
+        if (Array.isArray(pt) && pt.length >= 2) {
+          map.set(pt[0], {
+            iso: pt[0],
+            ms: parseIso(pt[0]),
+            nivel_m: Number(pt[1]),
+            origen: pt[2] || 'dmh'
+          });
+        }
+      }
+    }
+    if (est && est.fecha && !map.has(est.fecha)) {
+      map.set(est.fecha, {
+        iso: est.fecha,
+        ms: parseIso(est.fecha),
+        nivel_m: Number(est.nivel_m),
+        origen: 'dmh'
+      });
+    }
+    return Array.from(map.values()).sort((a, b) => a.ms - b.ms);
+  }
+
+  function minMaxVals(arr) {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < arr.length; i++) {
+      const v = arr[i];
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    return [lo, hi];
+  }
+
+  function downsampleMinMax(points, maxBuckets) {
+    if (points.length <= maxBuckets * 2) return points;
+    const out = [points[0]];
+    const step = (points.length - 2) / maxBuckets;
+    for (let b = 0; b < maxBuckets; b++) {
+      const s = Math.floor(1 + b * step);
+      const e = Math.min(points.length - 1, Math.floor(1 + (b + 1) * step));
+      if (s >= e) continue;
+      let minPt = points[s];
+      let maxPt = points[s];
+      for (let i = s + 1; i < e; i++) {
+        const p = points[i];
+        if (p.nivel_m < minPt.nivel_m) minPt = p;
+        if (p.nivel_m > maxPt.nivel_m) maxPt = p;
+      }
+      if (minPt === maxPt) {
+        out.push(minPt);
+      } else if (minPt.ms < maxPt.ms) {
+        out.push(minPt, maxPt);
+      } else {
+        out.push(maxPt, minPt);
+      }
+    }
+    out.push(points[points.length - 1]);
+    return out;
+  }
+
+  function ensureStationHistory(stationId) {
+    if (!state.db || !stationId) return Promise.resolve();
+    if (historyCache.has(stationId)) return Promise.resolve();
+    if (historyPending.has(stationId)) return historyPending.get(stationId);
+
+    // Solo buscar archivo separado si no es un JSON cargado manualmente sin ruta remota
+    const est = getStationById(stationId);
+    const url = `./data/historico/${encodeURIComponent(stationId)}.json?t=${Date.now()}`;
+    const prom = fetch(url, { cache: 'default' })
+      .then(resp => {
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        return resp.json();
+      })
+      .then(payload => {
+        const rows = Array.isArray(payload) ? payload : payload.series;
+        if (Array.isArray(rows) && rows.length > 0) {
+          historyCache.set(stationId, parseSeriesRows(rows, est));
+        }
+      })
+      .catch(() => {
+        // Si no existe archivo separado (ej. JSON local cargado a mano), usar series embebidas
+      })
+      .finally(() => {
+        historyPending.delete(stationId);
+        if (state.db && state.stationId === stationId) {
+          syncStationBoundsAndPeriod(false);
+          renderHistSection();
+        }
+      });
+
+    historyPending.set(stationId, prom);
+    return prom;
+  }
+
   function applyDatabase(json, sourceLabel) {
+    historyCache.clear();
+    historyPending.clear();
     state.db = json;
     state.dataSourceLabel = sourceLabel;
     state.hasCenteredProfile = false;
     populateStationSelect();
     syncStationBoundsAndPeriod(true);
     renderAll();
+    ensureStationHistory(state.stationId);
   }
 
   function populateStationSelect() {
@@ -352,42 +456,26 @@
 
   // ==================== SERIES HISTÓRICAS ====================
   function getRawSeries(stationId) {
+    if (historyCache.has(stationId)) return historyCache.get(stationId);
     const raw = (state.db.series_historicas && state.db.series_historicas[stationId]) || [];
     const est = getStationById(stationId);
-    const map = new Map();
-    raw.forEach(pt => {
-      if (Array.isArray(pt) && pt.length >= 2) {
-        map.set(pt[0], {
-          iso: pt[0],
-          ms: parseIso(pt[0]),
-          nivel_m: Number(pt[1]),
-          origen: pt[2] || 'dmh'
-        });
-      }
-    });
-    if (est && est.fecha && !map.has(est.fecha)) {
-      map.set(est.fecha, {
-        iso: est.fecha,
-        ms: parseIso(est.fecha),
-        nivel_m: Number(est.nivel_m),
-        origen: 'dmh'
-      });
-    }
-    return Array.from(map.values()).sort((a, b) => a.ms - b.ms);
+    return parseSeriesRows(raw, est);
   }
 
   function aggregateSeries(points, resolution, spanDays) {
     let mode = resolution;
     if (mode === 'auto') {
-      if (points.length <= 90) mode = 'daily';
-      else if (spanDays <= 450) mode = 'weekly';
-      else if (spanDays <= 3700) mode = 'monthly';
-      else mode = 'yearly';
+      if (points.length <= 120 || spanDays <= 120) mode = 'daily';
+      else if (spanDays <= 1100) mode = 'weekly';
+      else mode = 'monthly';
     }
-    if (mode === 'daily' || points.length <= 2) return points;
+    if (mode === 'daily' || points.length <= 2) {
+      return points.length > 1800 ? downsampleMinMax(points, 750) : points;
+    }
 
     const buckets = new Map();
-    points.forEach(pt => {
+    for (let i = 0; i < points.length; i++) {
+      const pt = points[i];
       const dt = new Date(pt.ms);
       const y = dt.getUTCFullYear();
       const m = dt.getUTCMonth();
@@ -401,7 +489,7 @@
       }
       if (!buckets.has(key)) buckets.set(key, []);
       buckets.get(key).push(pt);
-    });
+    }
 
     const agg = [];
     buckets.forEach(arr => {
@@ -409,7 +497,9 @@
       if (hasHito) {
         agg.push(hasHito);
       } else {
-        const avg = arr.reduce((s, p) => s + p.nivel_m, 0) / arr.length;
+        let sum = 0;
+        for (let i = 0; i < arr.length; i++) sum += arr[i].nivel_m;
+        const avg = sum / arr.length;
         const last = arr[arr.length - 1];
         agg.push({
           iso: last.iso,
@@ -419,7 +509,8 @@
         });
       }
     });
-    return agg.sort((a, b) => a.ms - b.ms);
+    const sorted = agg.sort((a, b) => a.ms - b.ms);
+    return sorted.length > 1800 ? downsampleMinMax(sorted, 750) : sorted;
   }
 
   function syncStationBoundsAndPeriod(resetPeriod = false) {
@@ -432,7 +523,12 @@
       const has30d = series.filter(p => p.ms >= state.fullMaxMs - 30 * DAY_MS).length >= 2;
       if (!has30d) state.period = 'all';
     }
-    applyPeriodPreset(state.period);
+    if (state.period !== 'custom') {
+      applyPeriodPreset(state.period);
+    } else {
+      state.startMs = Math.max(state.fullMinMs, Math.min(state.fullMaxMs, state.startMs || state.fullMinMs));
+      state.endMs = Math.max(state.startMs, Math.min(state.fullMaxMs, state.endMs || state.fullMaxMs));
+    }
   }
 
   function applyPeriodPreset(period) {
@@ -838,10 +934,20 @@
     const raw = getRawSeries(est.id);
     const zero = getStationZero(est);
 
+    const loadingFull = historyPending.has(est.id);
+    const hasFull = historyCache.has(est.id);
+    const spanInfo = hasFull && raw.length > 1
+      ? ` · Histórico: ${fmtDateDMY(raw[0].iso)}–${fmtDateDMY(raw[raw.length - 1].iso)} (${raw.length.toLocaleString('es-PY')} días)`
+      : loadingFull
+        ? ' · Cargando histórico completo...'
+        : (est.historico_inicio && est.historico_total
+          ? ` · Histórico: ${fmtDateDMY(est.historico_inicio)}–${fmtDateDMY(est.historico_fin || est.fecha)} (${Number(est.historico_total).toLocaleString('es-PY')} días)`
+          : '');
+
     document.getElementById('stationSelect').value = est.id;
     document.getElementById('histTitle').textContent = `Evolución Histórica — ${est.nombre} (${est.pais})`;
     document.getElementById('histSubtitle').textContent =
-      `Cero: ${fmtNum(zero)} msnm · Última lectura: ${fmtNum(est.nivel_m)} m (${fmtNum(toMsnm(est, est.nivel_m))} msnm) el ${fmtDateDMY(est.fecha)}`;
+      `Cero: ${fmtNum(zero)} msnm · Última lectura: ${fmtNum(est.nivel_m)} m (${fmtNum(toMsnm(est, est.nivel_m))} msnm) el ${fmtDateDMY(est.fecha)}${spanInfo}`;
 
     const isAsu = est.id === 'asuncion';
     document.getElementById('chkCotas').disabled = !isAsu;
@@ -968,8 +1074,7 @@
     }
 
     const vals = series.map(valMain);
-    let minV = Math.min(...vals);
-    let maxV = Math.max(...vals);
+    let [minV, maxV] = minMaxVals(vals);
 
     if (state.yScale === 'zero') {
       minV = Math.min(minV, state.unit === 'msnm' ? zero : 0);
@@ -1241,11 +1346,11 @@
     spark.innerHTML = '';
     if (raw.length < 2) return;
     spark.setAttribute('viewBox', '0 0 1000 54');
-    const vals = raw.map(p => p.nivel_m);
-    const lo = Math.min(...vals);
-    const hi = Math.max(...vals);
+    const sparkPts = downsampleMinMax(raw, 400);
+    const vals = sparkPts.map(p => p.nivel_m);
+    const [lo, hi] = minMaxVals(vals);
     const rng = Math.max(0.5, hi - lo);
-    const pts = raw.map(p => {
+    const pts = sparkPts.map(p => {
       const x = ((p.ms - state.fullMinMs) / span) * 1000;
       const y = 48 - ((p.nivel_m - lo) / rng) * 40;
       return `${x.toFixed(1)},${y.toFixed(1)}`;
@@ -1494,6 +1599,7 @@
     state.stationId = stationId;
     syncStationBoundsAndPeriod(true);
     renderAll();
+    ensureStationHistory(stationId);
   }
 
   // ==================== EXPORTACIÓN CSV ====================

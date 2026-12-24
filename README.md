@@ -14,12 +14,15 @@ Página estática para seguir los niveles diarios y el historial del río Paragu
 │   ├── styles.css                       # Estilos responsivos (escritorio/móvil, tema claro/oscuro)
 │   └── app.js                           # Detector de dispositivo, gráficos SVG 1:1 e interactividad
 ├── data/
-│   └── datos_rio_paraguay.json          # Base de datos (estaciones, cotas y series históricas)
+│   ├── datos_rio_paraguay.json          # Resumen liviano (estaciones actuales, cotas y últimos 90 días)
+│   └── historico/
+│       └── <estacion>.json              # Histórico diario completo por estación (cargado bajo demanda)
 ├── scripts/
-│   └── actualizar_dmh.py                # Script en Python 3 (sin dependencias externas) para actualizar el JSON
+│   ├── actualizar_dmh.py                # Actualizador automático cada 3 h (tabla + últimos 15 días)
+│   └── descargar_historico_dmh.py       # Descarga histórica completa por estación (vermascalendario.php)
 └── .github/
     └── workflows/
-        └── actualizar-dmh.yml           # Actualización automática diaria en GitHub Actions
+        └── actualizar-dmh.yml           # Actualización automática cada 3 h en GitHub Actions
 ```
 
 ## Uso local

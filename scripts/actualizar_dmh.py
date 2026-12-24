@@ -9,9 +9,10 @@ Uso:
 Qué hace:
 1. Descarga la tabla de estaciones convencionales del Río Paraguay desde la DMH (con reintentos).
 2. Detecta automáticamente los enlaces de detalle diario (`vermas_convencional.php?code=...`)
-   de cada estación para recuperar registros diarios recientes en toda la cuenca, no solo Asunción.
-3. Fusiona el historial por fecha sin perder datos previos ni degradar hitos históricos.
-4. Solo reescribe data/datos_rio_paraguay.json si cambiaron datos reales (evita commits vacíos),
+   de cada estación para recuperar registros diarios recientes en toda la cuenca.
+3. Fusiona los registros nuevos en `data/historico/<estacion>.json` (histórico completo por estación)
+   y mantiene `data/datos_rio_paraguay.json` liviano (estado actual + últimos 90 días + hitos).
+4. Solo reescribe archivos cuando cambiaron datos reales (evita commits vacíos),
    usando escritura atómica (archivo temporal + reemplazo).
 """
 
@@ -36,6 +37,8 @@ URL_DETALLE_BASE = "https://www.meteorologia.gov.py/nivel-rio/vermas_convenciona
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 JSON_PATH = BASE_DIR / "data" / "datos_rio_paraguay.json"
+HIST_DIR = BASE_DIR / "data" / "historico"
+RECENT_DAYS_SUMMARY = 90
 
 
 class TableParser(HTMLParser):
@@ -118,7 +121,6 @@ def parse_float(text: str) -> float | None:
 
 
 def parse_extremo(text: str) -> tuple[float | None, str | None]:
-    # Formato DMH: "-1.61m --> 02-11-2024"
     parts = text.split("-->")
     val = parse_float(parts[0]) if parts else None
     fecha = parse_fecha_dmy(parts[1]) if len(parts) > 1 else None
@@ -140,7 +142,7 @@ def fetch_html(url: str, timeout: int = 25, retries: int = 3) -> str:
     req = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "MonitorRioParaguayDMH/1.1 (+https://github.com/Martino1972/monitor-rio-paraguay)",
+            "User-Agent": "MonitorRioParaguayDMH/1.2 (+https://github.com/Martino1972/monitor-rio-paraguay)",
             "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
         },
     )
@@ -156,7 +158,6 @@ def fetch_html(url: str, timeout: int = 25, retries: int = 3) -> str:
                 return raw.decode(charset, errors="replace")
         except urllib.error.HTTPError as exc:
             last_exc = exc
-            # No reintentar errores 4xx salvo 429 (rate limit)
             if 400 <= exc.code < 500 and exc.code != 429:
                 raise
             print(f"Aviso: HTTP {exc.code} en {url} (intento {attempt}/{retries}).", file=sys.stderr)
@@ -242,23 +243,44 @@ def parse_station_daily(html: str) -> list[tuple[str, float]]:
     return out
 
 
-def merge_series(existing: list[list], updates: list[tuple[str, float, str]]) -> list[list]:
+def merge_series(
+    existing: list[list],
+    updates: list[tuple[str, float, str]],
+    compact_dmh: bool = False,
+) -> list[list]:
     by_date: dict[str, list] = {}
     for item in existing:
         if len(item) >= 2:
-            by_date[item[0]] = [item[0], round(float(item[1]), 2), item[2] if len(item) > 2 else "dmh"]
+            origen = item[2] if len(item) > 2 else "dmh"
+            val = round(float(item[1]), 2)
+            if compact_dmh and origen == "dmh":
+                by_date[item[0]] = [item[0], val]
+            else:
+                by_date[item[0]] = [item[0], val, origen]
     for fecha, nivel, origen in updates:
         prev = by_date.get(fecha)
-        # No degradar un hito secular etiquetado si ya existe
-        if prev and prev[2] == "hito" and origen == "dmh":
-            by_date[fecha] = [fecha, round(float(nivel), 2), "hito"]
+        prev_origen = prev[2] if (prev and len(prev) > 2) else "dmh"
+        val = round(float(nivel), 2)
+        if prev and prev_origen == "hito" and origen == "dmh":
+            by_date[fecha] = [fecha, val, "hito"]
+        elif compact_dmh and origen == "dmh":
+            by_date[fecha] = [fecha, val]
         else:
-            by_date[fecha] = [fecha, round(float(nivel), 2), origen]
+            by_date[fecha] = [fecha, val, origen]
     return sorted(by_date.values(), key=lambda x: x[0])
 
 
+def trim_summary_series(series: list[list], cutoff_iso: str) -> list[list]:
+    out = []
+    for item in series:
+        iso = item[0]
+        is_hito = len(item) >= 3 and item[2] == "hito"
+        if is_hito or iso >= cutoff_iso:
+            out.append([iso, item[1], "hito" if is_hito else "dmh"])
+    return out
+
+
 def data_snapshot(db: dict) -> dict:
-    """Instantánea solo de datos reales (excluye actualizado_iso) para detectar cambios efectivos."""
     return {
         "fecha_corte": db.get("metadata", {}).get("fecha_corte"),
         "estaciones": db.get("estaciones", []),
@@ -266,8 +288,12 @@ def data_snapshot(db: dict) -> dict:
     }
 
 
-def write_json_atomic(path: Path, payload: dict) -> None:
-    json_out = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+def write_json_atomic(path: Path, payload: dict, compact: bool = False) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if compact:
+        json_out = json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n"
+    else:
+        json_out = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     tmp_path = path.with_suffix(path.suffix + ".tmp")
     with tmp_path.open("w", encoding="utf-8") as f:
         f.write(json_out)
@@ -298,11 +324,16 @@ def main() -> int:
         print("Error: no se pudo extraer la tabla del Río Paraguay desde DMH.", file=sys.stderr)
         return 2
 
+    tz_py = timezone(timedelta(hours=-3))
+    ahora = datetime.now(tz_py)
+    cutoff_iso = (ahora - timedelta(days=RECENT_DAYS_SUMMARY)).strftime("%Y-%m-%d")
+
     actualizadas = 0
     matched_keys: set[str] = set()
     unmatched_stations: list[str] = []
     fechas_py: list[str] = []
-    series = db.setdefault("series_historicas", {})
+    series_map = db.setdefault("series_historicas", {})
+    station_updates: dict[str, list[tuple[str, float, str]]] = {}
 
     for est in db.get("estaciones", []):
         key_dmh = norm_text(est.get("nombre_dmh") or est["nombre"])
@@ -338,7 +369,7 @@ def main() -> int:
             fechas_py.append(est["fecha"])
 
         sid = est["id"]
-        series[sid] = merge_series(series.get(sid, []), [(est["fecha"], est["nivel_m"], "dmh")])
+        station_updates.setdefault(sid, []).append((est["fecha"], est["nivel_m"], "dmh"))
         actualizadas += 1
 
     if unmatched_stations:
@@ -364,10 +395,7 @@ def main() -> int:
             html_det = fetch_html(url_det, timeout=20, retries=2)
             det_rows = parse_station_daily(html_det)
             if det_rows:
-                series[sid] = merge_series(
-                    series.get(sid, []),
-                    [(d, v, "dmh") for d, v in det_rows],
-                )
+                station_updates.setdefault(sid, []).extend((d, v, "dmh") for d, v in det_rows)
                 detail_ok += 1
                 total_detail_rows += len(det_rows)
             else:
@@ -377,26 +405,57 @@ def main() -> int:
 
     print(f"  -> Detalle diario procesado en {detail_ok}/{len(stations_with_code)} estaciones ({total_detail_rows} registros fusionados).")
 
+    # Fusionar en archivos históricos por estación (si existen) y en resumen liviano
+    hist_files_changed = 0
+    for est in db.get("estaciones", []):
+        sid = est["id"]
+        updates = station_updates.get(sid, [])
+        if not updates:
+            continue
+
+        hist_file = HIST_DIR / f"{sid}.json"
+        if hist_file.exists():
+            with hist_file.open("r", encoding="utf-8") as f:
+                hdata = json.load(f)
+            before_hseries = hdata.get("series", [])
+            merged_full = merge_series(before_hseries, updates, compact_dmh=True)
+            if merged_full != before_hseries:
+                hdata["inicio"] = merged_full[0][0] if merged_full else None
+                hdata["fin"] = merged_full[-1][0] if merged_full else None
+                hdata["total"] = len(merged_full)
+                hdata["series"] = merged_full
+                write_json_atomic(hist_file, hdata, compact=True)
+                hist_files_changed += 1
+            est["historico_inicio"] = merged_full[0][0] if merged_full else est.get("historico_inicio")
+            est["historico_fin"] = merged_full[-1][0] if merged_full else est.get("historico_fin")
+            est["historico_total"] = len(merged_full)
+            series_map[sid] = trim_summary_series(merged_full, cutoff_iso)
+        else:
+            series_map[sid] = merge_series(series_map.get(sid, []), updates, compact_dmh=False)
+
     if fechas_py:
         db["metadata"]["fecha_corte"] = max(fechas_py)
 
     after_snapshot = data_snapshot(db)
-    if after_snapshot == before_snapshot:
+    summary_changed = after_snapshot != before_snapshot
+
+    if not summary_changed and hist_files_changed == 0:
         print(
             f"Sin cambios en los datos reales ({actualizadas} estaciones verificadas, "
-            f"corte {db['metadata']['fecha_corte']}). No se modifica el archivo."
+            f"corte {db['metadata']['fecha_corte']}). No se modifica ningún archivo."
         )
         return 0
 
-    tz_py = timezone(timedelta(hours=-3))
-    ahora = datetime.now(tz_py)
-    db["metadata"]["actualizado_iso"] = ahora.isoformat(timespec="seconds")
-
-    write_json_atomic(JSON_PATH, db)
+    if summary_changed:
+        db["metadata"]["actualizado_iso"] = ahora.isoformat(timespec="seconds")
+        write_json_atomic(JSON_PATH, db, compact=False)
 
     asu = next((e for e in db["estaciones"] if e["id"] == "asuncion"), None)
     recs = sum(1 for e in db["estaciones"] if e.get("record_hoy"))
-    print(f"OK: {actualizadas} estaciones actualizadas (corte {db['metadata']['fecha_corte']}).")
+    print(
+        f"OK: {actualizadas} estaciones actualizadas (corte {db['metadata']['fecha_corte']}, "
+        f"{hist_files_changed} archivo(s) histórico(s) actualizados)."
+    )
     if asu:
         print(f"Asunción: {asu['nivel_m']:.2f} m ({asu['variacion_cm']:+d} cm) | Récords hoy: {recs}")
     return 0
