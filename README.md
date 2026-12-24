@@ -10,6 +10,9 @@ Página estática para seguir los niveles diarios y el historial del río Paragu
 ```text
 .
 ├── index.html                           # Interfaz web del monitor
+├── assets/
+│   ├── styles.css                       # Estilos responsivos (escritorio/móvil, tema claro/oscuro)
+│   └── app.js                           # Detector de dispositivo, gráficos SVG 1:1 e interactividad
 ├── data/
 │   └── datos_rio_paraguay.json          # Base de datos (estaciones, cotas y series históricas)
 ├── scripts/
