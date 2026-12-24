@@ -1,0 +1,37 @@
+name: Actualizar datos DMH
+
+on:
+  schedule:
+    # Todos los días a las 14:30 UTC (11:30 hora Paraguay, UTC-3)
+    - cron: "30 14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Ejecutar actualizador DMH
+        run: python3 scripts/actualizar_dmh.py
+
+      - name: Guardar cambios si hubo actualización
+        run: |
+          if git diff --quiet data/datos_rio_paraguay.json; then
+            echo "Sin cambios en los datos."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/datos_rio_paraguay.json
+          git commit -m "chore(datos): actualización diaria DMH ($(date -u +%Y-%m-%d))"
+          git push
