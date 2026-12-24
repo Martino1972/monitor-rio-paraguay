@@ -2,12 +2,18 @@ name: Actualizar datos DMH
 
 on:
   schedule:
-    # Todos los días a las 14:30 UTC (11:30 hora Paraguay, UTC-3)
-    - cron: "30 14 * * *"
+    # Cada 3 horas desde las 09:00 hora Paraguay (UTC-3):
+    # 09:00, 12:00, 15:00, 18:00, 21:00, 00:00, 03:00 y 06:00 PY
+    # (= 12:00, 15:00, 18:00, 21:00, 00:00, 03:00, 06:00 y 09:00 UTC)
+    - cron: "0 */3 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: actualizar-dmh
+  cancel-in-progress: false
 
 jobs:
   actualizar:
@@ -33,5 +39,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/datos_rio_paraguay.json
-          git commit -m "chore(datos): actualización diaria DMH ($(date -u +%Y-%m-%d))"
+          git commit -m "chore(datos): actualización DMH ($(date -u +%Y-%m-%d))"
+          git pull --rebase origin main
           git push
