@@ -3,7 +3,7 @@
     "esquema_version": "1.0",
     "titulo": "Monitor Hidrológico — Río Paraguay (DMH)",
     "fecha_corte": "2026-12-24",
-    "actualizado_iso": "2026-12-24T10:30:00-03:00",
+    "actualizado_iso": "2026-12-24T12:12:22-03:00",
     "fuente": "Dirección de Meteorología e Hidrología (DMH - DINAC) / Armada Paraguaya / ANNP",
     "url_convencionales": "https://www.meteorologia.gov.py/nivel-rio/indexconvencional.php",
     "url_asuncion": "https://www.meteorologia.gov.py/nivel-rio/vermas_convencional.php?code=2000086218",
@@ -1249,13 +1249,13 @@
     ],
     "humaita": [
       [
-        "2021-10-02",
-        -0.25,
+        "2019-06-07",
+        7.74,
         "hito"
       ],
       [
-        "2019-06-07",
-        7.74,
+        "2021-10-02",
+        -0.25,
         "hito"
       ],
       [
