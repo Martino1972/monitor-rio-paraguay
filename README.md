@@ -37,7 +37,7 @@ Luego abrí `http://localhost:8000` en el navegador.
 
 ## Actualización de datos
 
-- **Automática:** el flujo `.github/workflows/actualizar-dmh.yml` corre cada 3 horas desde las 09:00 hora de Paraguay (09:00, 12:00, 15:00, 18:00, 21:00, 00:00, 03:00 y 06:00 UTC−3) y solo guarda un commit si hay cambios reales en la DMH. También puede ejecutarse manualmente desde la pestaña **Actions** de GitHub.
+- **Automática:** el flujo `.github/workflows/actualizar-dmh.yml` corre cada 3 horas desde las 09:17 hora de Paraguay (09:17, 12:17, 15:17, 18:17, 21:17, 00:17, 03:17 y 06:17 UTC−3) y solo guarda un commit si hay cambios reales en la DMH. También puede ejecutarse manualmente desde la pestaña **Actions** de GitHub.
 - **Manual (local):**
 
 ```bash

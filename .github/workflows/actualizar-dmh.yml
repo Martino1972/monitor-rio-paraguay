@@ -2,10 +2,11 @@ name: Actualizar datos DMH
 
 on:
   schedule:
-    # Cada 3 horas desde las 09:00 hora Paraguay (UTC-3):
-    # 09:00, 12:00, 15:00, 18:00, 21:00, 00:00, 03:00 y 06:00 PY
-    # (= 12:00, 15:00, 18:00, 21:00, 00:00, 03:00, 06:00 y 09:00 UTC)
-    - cron: "0 */3 * * *"
+    # Cada 3 horas desde las 09:17 hora Paraguay (UTC-3), fuera del minuto :00
+    # congestionado en GitHub Actions:
+    # 09:17, 12:17, 15:17, 18:17, 21:17, 00:17, 03:17 y 06:17 PY
+    # (= 12:17, 15:17, 18:17, 21:17, 00:17, 03:17, 06:17 y 09:17 UTC)
+    - cron: "17 */3 * * *"
   workflow_dispatch:
 
 permissions:

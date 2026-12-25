@@ -326,7 +326,6 @@ def main() -> int:
 
     tz_py = timezone(timedelta(hours=-3))
     ahora = datetime.now(tz_py)
-    cutoff_iso = (ahora - timedelta(days=RECENT_DAYS_SUMMARY)).strftime("%Y-%m-%d")
 
     actualizadas = 0
     matched_keys: set[str] = set()
@@ -405,6 +404,18 @@ def main() -> int:
 
     print(f"  -> Detalle diario procesado en {detail_ok}/{len(stations_with_code)} estaciones ({total_detail_rows} registros fusionados).")
 
+    if fechas_py:
+        db["metadata"]["fecha_corte"] = max(fechas_py)
+
+    # Calcular la ventana de 90 días a partir de la última fecha real de la DMH (no del reloj)
+    # para evitar recortes y commits innecesarios al pasar la medianoche sin datos nuevos.
+    corte_iso = db.get("metadata", {}).get("fecha_corte")
+    try:
+        corte_dt = datetime.strptime(corte_iso, "%Y-%m-%d") if corte_iso else ahora
+    except ValueError:
+        corte_dt = ahora
+    cutoff_iso = (corte_dt - timedelta(days=RECENT_DAYS_SUMMARY)).strftime("%Y-%m-%d")
+
     # Fusionar en archivos históricos por estación (si existen) y en resumen liviano
     hist_files_changed = 0
     for est in db.get("estaciones", []):
@@ -432,9 +443,6 @@ def main() -> int:
             series_map[sid] = trim_summary_series(merged_full, cutoff_iso)
         else:
             series_map[sid] = merge_series(series_map.get(sid, []), updates, compact_dmh=False)
-
-    if fechas_py:
-        db["metadata"]["fecha_corte"] = max(fechas_py)
 
     after_snapshot = data_snapshot(db)
     summary_changed = after_snapshot != before_snapshot
