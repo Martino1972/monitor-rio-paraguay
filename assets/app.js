@@ -28,7 +28,11 @@
     layoutPref: 'auto',   // 'auto' | 'mobile' | 'desktop'
     layout: 'desktop',    // efectivo: 'mobile' | 'desktop'
     theme: 'light',       // 'light' | 'dark'
-    hasCenteredProfile: false
+    hasCenteredProfile: false,
+    forecastDb: null,
+    fcStationId: 'asuncion',
+    fcHorizon: 7,         // 5 | 7 | 10 (por defecto 7 días)
+    fcShowLinear: false   // referencia lineal desactivada por defecto
   };
 
   const DAY_MS = 86400000;
@@ -106,6 +110,7 @@
     if (state.db) {
       renderProfileChart();
       renderHistSection();
+      renderForecastSection();
     }
   }
 
@@ -149,6 +154,10 @@
       msnm: get('--msnm', '#0f766e'),
       msnmArea: get('--msnm-area', 'rgba(15, 118, 110, 0.13)'),
       danger: get('--danger', '#dc2626'),
+      ok: get('--ok', '#15803d'),
+      fcBand: get('--fc-band', 'rgba(21, 128, 61, 0.16)'),
+      fcZone: get('--fc-zone', 'rgba(21, 128, 61, 0.05)'),
+      fcLinear: get('--fc-linear', '#7c3aed'),
       grid: get('--grid-line', '#e2e8f0'),
       axis: get('--axis-line', '#94a3b8'),
       surface: get('--surface', '#ffffff'),
@@ -308,6 +317,7 @@
         `<span class="pill pill-ok">Base conectada</span> <span>Corte DMH: <strong>${escapeHtml(fmtDateDMY(json.metadata.fecha_corte))}</strong></span>`,
         'ok'
       );
+      loadForecasts();
       return;
     } catch (err) {
       setStatus(
@@ -315,6 +325,44 @@
         'error'
       );
     }
+  }
+
+  async function loadForecasts() {
+    try {
+      const resp = await fetch(`./data/proyecciones_cuenca.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const json = await resp.json();
+      if (!json || !json.estaciones) throw new Error('Estructura de proyecciones inválida.');
+      state.forecastDb = json;
+      populateForecastSelect();
+      renderForecastSection();
+    } catch (_) {
+      state.forecastDb = null;
+      renderForecastSection();
+    }
+  }
+
+  function populateForecastSelect() {
+    const sel = document.getElementById('fcStationSelect');
+    if (!sel || !state.forecastDb || !state.forecastDb.estaciones) return;
+    const order = (state.forecastDb.metadata && state.forecastDb.metadata.orden_estaciones)
+      || Object.keys(state.forecastDb.estaciones);
+    sel.innerHTML = '';
+    order.forEach(sid => {
+      const st = state.forecastDb.estaciones[sid];
+      if (!st) return;
+      const lastVal = st.series && st.series.length ? st.series[st.series.length - 1][1] : null;
+      const opt = document.createElement('option');
+      opt.value = sid;
+      opt.textContent = lastVal !== null
+        ? `${st.nombre} · ${fmtNum(lastVal)} m`
+        : st.nombre;
+      sel.appendChild(opt);
+    });
+    if (!state.forecastDb.estaciones[state.fcStationId]) {
+      state.fcStationId = state.forecastDb.estaciones.asuncion ? 'asuncion' : order[0];
+    }
+    sel.value = state.fcStationId;
   }
 
   function validateDb(obj) {
@@ -561,6 +609,7 @@
     renderKpis();
     renderProfileChart();
     renderHistSection();
+    renderForecastSection();
     renderTable();
   }
 
@@ -1492,6 +1541,468 @@
     }
   }
 
+  // ==================== GRÁFICO 3: PROYECCIÓN DE TENDENCIA (CASCADA) ====================
+  function updateForecastReadout(st, est, pt) {
+    const box = document.getElementById('fcTouchReadout');
+    if (!box) return;
+    if (state.layout !== 'mobile' || !pt) {
+      box.classList.remove('active');
+      return;
+    }
+    const zero = est ? getStationZero(est) : 0;
+    const hasZero = Boolean(est && Number.isFinite(zero));
+    const cotaTxt = hasZero ? ` · ${fmtNum(pt.val_m + zero)} msnm` : '';
+    if (pt.kind === 'obs') {
+      box.innerHTML = `
+        <strong>${escapeHtml(st.nombre)}</strong> · <span class="mono">${fmtDateDMY(pt.iso)}</span>
+        <span class="pill">Observado DMH</span><br/>
+        <span class="mono"><strong>${fmtNum(pt.val_m)} m</strong>${escapeHtml(cotaTxt)}</span>
+      `;
+    } else {
+      const rangeStr = `${fmtNum(pt.p10_m)}–${fmtNum(pt.p90_m)} m`;
+      const linStr = (state.fcShowLinear && pt.lin_m !== null)
+        ? ` · Lineal: <span class="mono">${fmtNum(pt.lin_m)} m</span>`
+        : '';
+      box.innerHTML = `
+        <strong>${escapeHtml(st.nombre)}</strong> · <span class="mono">${fmtDateDMY(pt.iso)} (+${pt.step}d)</span>
+        <span class="pill pill-ok">Cascada</span><br/>
+        <span class="mono"><strong>${fmtNum(pt.val_m)} m</strong>${escapeHtml(cotaTxt)}</span>
+        · Banda 80 %: <span class="mono">${rangeStr}</span>${linStr}
+      `;
+    }
+    box.classList.add('active');
+  }
+
+  function renderForecastSection() {
+    const section = document.getElementById('forecastSection');
+    const svg = document.getElementById('fcSvg');
+    const wrap = document.getElementById('fcChartWrap');
+    const tooltip = document.getElementById('fcTooltip');
+    const upInfo = document.getElementById('fcUpstreamInfo');
+    const unitNote = document.getElementById('fcUnitNote');
+    const touchHint = document.getElementById('fcTouchHint');
+    const statsGrid = document.getElementById('fcStatsGrid');
+    const legend = document.getElementById('fcLegend');
+    const footNote = document.getElementById('fcFootNote');
+    const titleEl = document.getElementById('fcTitle');
+    const chkLin = document.getElementById('chkFcLinear');
+    if (!section || !svg) return;
+
+    setActiveSegment('fcHorizonToggle', 'data-h', String(state.fcHorizon));
+    if (chkLin) chkLin.checked = Boolean(state.fcShowLinear);
+
+    if (!state.forecastDb || !state.forecastDb.estaciones) {
+      svg.innerHTML = '';
+      svg.style.height = '0px';
+      if (upInfo) {
+        upInfo.innerHTML = `<div class="fc-empty">No se encontró <code>data/proyecciones_cuenca.json</code>. Ejecutá el actualizador automático para generar las proyecciones.</div>`;
+      }
+      if (statsGrid) statsGrid.innerHTML = '';
+      if (legend) legend.innerHTML = '';
+      if (footNote) footNote.textContent = '';
+      return;
+    }
+
+    const st = state.forecastDb.estaciones[state.fcStationId]
+      || state.forecastDb.estaciones.asuncion
+      || Object.values(state.forecastDb.estaciones)[0];
+    if (!st) return;
+
+    const sel = document.getElementById('fcStationSelect');
+    if (sel && sel.value !== st.id) sel.value = st.id;
+
+    const est = state.db ? state.db.estaciones.find(e => e.id === st.id) : null;
+    const isMsnm = state.unit === 'msnm' && Boolean(est);
+    const offset = isMsnm ? getStationZero(est) : 0;
+    const unitSuffix = isMsnm ? ' msnm' : ' m';
+    const valDisp = v => v + offset;
+
+    const horizon = state.fcHorizon;
+    const fc = (st.cuenca || []).slice(0, horizon);
+    const lin = (st.lineal || []).slice(0, horizon);
+    const obs = st.series || [];
+    if (!obs.length || !fc.length) return;
+
+    if (titleEl) titleEl.textContent = `Proyección de Tendencia — ${st.nombre}`;
+    const sigLabel = st.id === 'bahia_negra' ? 'Calibración' : 'Cascada desde';
+    if (upInfo) {
+      upInfo.innerHTML = `<strong>km ${escapeHtml(st.km)} · ${sigLabel}:</strong> ${escapeHtml((st.up_names || []).join(' · '))}`;
+    }
+
+    const isMobile = state.layout === 'mobile';
+    if (touchHint) touchHint.classList.toggle('visible', isMobile);
+    if (unitNote) {
+      unitNote.textContent = isMsnm
+        ? `Eje Y: Cota (msnm) · Cero: ${fmtNum(offset)} msnm`
+        : state.unit === 'dual'
+          ? `Eje Y: Nivel sobre cero (m) · Cota equivalente en detalle`
+          : `Eje Y: Nivel sobre cero (m)`;
+    }
+
+    svg.innerHTML = '';
+    const pal = getChartPalette();
+    const W = Math.max(300, Math.round(wrap.clientWidth || 340));
+    const H = isMobile ? 255 : 295;
+    const pad = {
+      top: 24,
+      right: isMobile ? 16 : 24,
+      bottom: 34,
+      left: isMobile ? 52 : 66
+    };
+    const plotW = W - pad.left - pad.right;
+    const plotH = H - pad.top - pad.bottom;
+
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.style.width = `${W}px`;
+    svg.style.height = `${H}px`;
+
+    // Calcular rango Y (sin spread sobre arrays)
+    const yVals = [];
+    for (let i = 0; i < obs.length; i++) yVals.push(valDisp(obs[i][1]));
+    for (let i = 0; i < fc.length; i++) {
+      yVals.push(valDisp(fc[i][2]), valDisp(fc[i][3]));
+    }
+    if (state.fcShowLinear) {
+      for (let i = 0; i < lin.length; i++) yVals.push(valDisp(lin[i][1]));
+    }
+    const [rawMin, rawMax] = minMaxVals(yVals);
+    const maxHistDisp = st.max_hist_m !== null && st.max_hist_m !== undefined ? valDisp(st.max_hist_m) : null;
+    if (maxHistDisp !== null && maxHistDisp >= rawMin - 0.8 && maxHistDisp <= rawMax + 1.0) {
+      yVals.push(maxHistDisp);
+    }
+    const [loY, hiY] = minMaxVals(yVals);
+    const padY = Math.max(0.25, (hiY - loY) * 0.14);
+    const yTicks = niceTicks(loY - padY, hiY + padY, 5);
+    const minY = yTicks[0];
+    const maxY = yTicks[yTicks.length - 1];
+
+    const todayIdx = obs.length - 1;
+    const totalSteps = todayIdx + fc.length;
+    const xOf = idx => pad.left + (idx / totalSteps) * plotW;
+    const yOf = v => pad.top + plotH - ((v - minY) / (maxY - minY)) * plotH;
+    const todayX = xOf(todayIdx);
+    const lastDisp = valDisp(obs[todayIdx][1]);
+    const obsColor = isMsnm ? pal.msnm : pal.river;
+
+    // Zona sombreada de pronóstico
+    svg.appendChild(svgEl('rect', {
+      x: todayX, y: pad.top, width: W - pad.right - todayX, height: plotH,
+      fill: pal.fcZone
+    }));
+
+    // Grilla Y + etiquetas
+    yTicks.forEach(val => {
+      const y = yOf(val);
+      svg.appendChild(svgEl('line', {
+        x1: pad.left, x2: W - pad.right, y1: y, y2: y,
+        stroke: pal.grid, 'stroke-width': 1
+      }));
+      svg.appendChild(svgEl('text', {
+        x: pad.left - 8, y: y + 4,
+        'text-anchor': 'end', fill: obsColor,
+        'font-size': 12, 'font-family': 'JetBrains Mono, monospace'
+      }, fmtNum(val, isMsnm ? 1 : 1)));
+    });
+
+    if (!isMobile) {
+      svg.appendChild(svgEl('text', {
+        x: 16, y: pad.top + plotH / 2,
+        transform: `rotate(-90 16 ${pad.top + plotH / 2})`,
+        'text-anchor': 'middle', fill: obsColor,
+        'font-size': 12, 'font-weight': 700
+      }, isMsnm ? 'Cota (msnm)' : 'Nivel sobre cero (m)'));
+    }
+
+    // Eje base
+    svg.appendChild(svgEl('line', {
+      x1: pad.left, x2: W - pad.right, y1: pad.top + plotH, y2: pad.top + plotH,
+      stroke: pal.axis, 'stroke-width': 1.2
+    }));
+
+    // Línea vertical "Hoy"
+    svg.appendChild(svgEl('line', {
+      x1: todayX, x2: todayX, y1: pad.top, y2: pad.top + plotH,
+      stroke: pal.inkMuted, 'stroke-width': 1.3, 'stroke-dasharray': '3,3', opacity: 0.85
+    }));
+    svg.appendChild(svgEl('text', {
+      x: todayX, y: pad.top - 7,
+      'text-anchor': 'middle', fill: pal.inkMuted,
+      'font-size': 12, 'font-weight': 700
+    }, `Hoy (${obs[todayIdx][0].slice(8, 10)}/${obs[todayIdx][0].slice(5, 7)})`));
+
+    // Récord histórico — pasada 1: línea punteada
+    let showRecLabel = false;
+    let recY = 0;
+    if (maxHistDisp !== null && maxHistDisp >= minY && maxHistDisp <= maxY) {
+      recY = yOf(maxHistDisp);
+      showRecLabel = true;
+      svg.appendChild(svgEl('line', {
+        x1: pad.left, x2: W - pad.right, y1: recY, y2: recY,
+        stroke: pal.danger, 'stroke-width': 1.4, 'stroke-dasharray': '6,4', opacity: 0.85
+      }));
+    }
+
+    // Banda empírica 80 % (P10–P90)
+    const upper = [[todayX, yOf(lastDisp)], ...fc.map((p, i) => [xOf(todayIdx + i + 1), yOf(valDisp(p[3]))])];
+    const lower = [[todayX, yOf(lastDisp)], ...fc.map((p, i) => [xOf(todayIdx + i + 1), yOf(valDisp(p[2]))])].reverse();
+    const dCone = 'M' + upper.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L')
+      + ' L' + lower.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L') + ' Z';
+    svg.appendChild(svgEl('path', { d: dCone, fill: pal.fcBand }));
+
+    // Serie observada (15d)
+    const obsPts = obs.map((p, i) => [xOf(i), yOf(valDisp(p[1]))]);
+    svg.appendChild(svgEl('path', {
+      d: 'M' + obsPts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L'),
+      fill: 'none', stroke: obsColor, 'stroke-width': 2.8
+    }));
+    obsPts.forEach(([cx, cy], idx) => {
+      svg.appendChild(svgEl('circle', {
+        cx, cy, r: idx === todayIdx ? 5 : 2.8,
+        fill: obsColor, stroke: pal.surface, 'stroke-width': 1.5
+      }));
+    });
+
+    // Proyección lineal 5d (opcional, desactivada por defecto)
+    if (state.fcShowLinear && lin.length) {
+      const linPts = [[todayX, yOf(lastDisp)], ...lin.map((p, i) => [xOf(todayIdx + i + 1), yOf(valDisp(p[1]))])];
+      svg.appendChild(svgEl('path', {
+        d: 'M' + linPts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L'),
+        fill: 'none', stroke: pal.fcLinear, 'stroke-width': 2, 'stroke-dasharray': '5,4', opacity: 0.9
+      }));
+      const endL = linPts[linPts.length - 1];
+      svg.appendChild(svgEl('circle', {
+        cx: endL[0], cy: endL[1], r: 3.6, fill: pal.fcLinear, stroke: pal.surface, 'stroke-width': 1.2
+      }));
+    }
+
+    // Proyección Cascada N -> S
+    const casPts = [[todayX, yOf(lastDisp)], ...fc.map((p, i) => [xOf(todayIdx + i + 1), yOf(valDisp(p[1]))])];
+    svg.appendChild(svgEl('path', {
+      d: 'M' + casPts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L'),
+      fill: 'none', stroke: pal.ok, 'stroke-width': 2.8, 'stroke-dasharray': '6,3'
+    }));
+    casPts.slice(1).forEach(([cx, cy], idx) => {
+      svg.appendChild(svgEl('circle', {
+        cx, cy, r: idx === fc.length - 1 ? 5 : 3,
+        fill: pal.ok, stroke: pal.surface, 'stroke-width': 1.4
+      }));
+    });
+
+    // Récord histórico — pasada 2: etiqueta con fondo para evitar tachado
+    if (showRecLabel) {
+      const yr = st.max_hist_fecha ? st.max_hist_fecha.slice(0, 4) : '';
+      const recTxt = `Récord ${fmtNum(maxHistDisp)}${unitSuffix}${yr ? ` (${yr})` : ''}`;
+      const ly = recY - pad.top < 22 ? recY + 15 : recY - 6;
+      const boxW = Math.min(plotW * 0.62, recTxt.length * 6.9 + 12);
+      svg.appendChild(svgEl('rect', {
+        x: pad.left + 4, y: ly - 12, width: boxW, height: 16, rx: 4,
+        fill: pal.labelBg
+      }));
+      svg.appendChild(svgEl('text', {
+        x: pad.left + 9, y: ly,
+        fill: pal.danger, 'font-size': 12, 'font-weight': 700
+      }, recTxt));
+    }
+
+    // Eje X
+    const fmtDDMM = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+    const midPast = Math.floor(todayIdx / 2);
+    const xTicks = [
+      [0, fmtDDMM(obs[0][0]), 'start'],
+      [midPast, fmtDDMM(obs[midPast][0]), 'middle'],
+      [todayIdx, fmtDDMM(obs[todayIdx][0]), 'middle'],
+      [totalSteps, fmtDDMM(fc[fc.length - 1][0]), 'end']
+    ];
+    if (horizon === 10 && !isMobile) {
+      xTicks.splice(3, 0, [todayIdx + 5, fmtDDMM(fc[4][0]), 'middle']);
+    }
+    xTicks.forEach(([idx, lbl, anchor]) => {
+      svg.appendChild(svgEl('text', {
+        x: xOf(idx), y: pad.top + plotH + 21,
+        'text-anchor': anchor, fill: pal.inkMuted,
+        'font-size': 12, 'font-family': 'JetBrains Mono, monospace'
+      }, lbl));
+    });
+
+    // Puntos unificados para interacción (observados + proyectados)
+    const allPts = [];
+    obs.forEach((p, i) => {
+      allPts.push({
+        x: obsPts[i][0],
+        y: obsPts[i][1],
+        kind: 'obs',
+        step: 0,
+        iso: p[0],
+        val_m: p[1],
+        p10_m: null,
+        p90_m: null,
+        lin_m: null
+      });
+    });
+    fc.forEach((p, i) => {
+      allPts.push({
+        x: casPts[i + 1][0],
+        y: casPts[i + 1][1],
+        kind: 'fc',
+        step: i + 1,
+        iso: p[0],
+        val_m: p[1],
+        p10_m: p[2],
+        p90_m: p[3],
+        lin_m: lin[i] ? lin[i][1] : null
+      });
+    });
+
+    // Mostrar el horizonte final por defecto en la barra táctil móvil
+    updateForecastReadout(st, est, allPts[allPts.length - 1]);
+
+    // Crosshair interactivo
+    const crossLine = svgEl('line', {
+      x1: pad.left, x2: pad.left, y1: pad.top, y2: pad.top + plotH,
+      stroke: pal.inkMuted, 'stroke-width': 1.2, 'stroke-dasharray': '3,3',
+      style: 'display:none'
+    });
+    const focusDot = svgEl('circle', {
+      cx: 0, cy: 0, r: 6.5, fill: pal.ok, stroke: pal.surface, 'stroke-width': 2.2,
+      style: 'display:none'
+    });
+    svg.appendChild(crossLine);
+    svg.appendChild(focusDot);
+
+    const overlay = svgEl('rect', {
+      x: pad.left, y: pad.top, width: plotW, height: plotH,
+      fill: 'transparent', style: 'cursor:crosshair; touch-action:pan-y'
+    });
+
+    const onMove = (clientX) => {
+      const rect = wrap.getBoundingClientRect();
+      const svgX = ((clientX - rect.left) / rect.width) * W;
+      let best = allPts[0];
+      let bestDist = Infinity;
+      for (let i = 0; i < allPts.length; i++) {
+        const d = Math.abs(allPts[i].x - svgX);
+        if (d < bestDist) { bestDist = d; best = allPts[i]; }
+      }
+      crossLine.setAttribute('x1', best.x);
+      crossLine.setAttribute('x2', best.x);
+      crossLine.style.display = '';
+      focusDot.setAttribute('cx', best.x);
+      focusDot.setAttribute('cy', best.y);
+      focusDot.setAttribute('fill', best.kind === 'obs' ? obsColor : pal.ok);
+      focusDot.style.display = '';
+
+      if (isMobile) {
+        updateForecastReadout(st, est, best);
+        return;
+      }
+
+      const zero = est ? getStationZero(est) : null;
+      const cotaRow = zero !== null
+        ? `<div class="tt-row"><span class="tt-k">Cota msnm</span><span class="tt-v">${fmtNum(best.val_m + zero)} msnm</span></div>`
+        : '';
+      if (best.kind === 'obs') {
+        tooltip.innerHTML = `
+          <div class="tt-head"><span>${escapeHtml(st.nombre)}</span><span class="mono">${fmtDateDMY(best.iso)}</span></div>
+          <div class="tt-row"><span class="tt-k">Nivel s/cero</span><span class="tt-v">${fmtNum(best.val_m)} m</span></div>
+          ${cotaRow}
+          <div style="margin-top:4px;color:var(--tooltip-muted);font-size:0.74rem;">Dato oficial DMH</div>
+        `;
+      } else {
+        const rangeTxt = isMsnm && zero !== null
+          ? `${fmtNum(best.p10_m + zero)}–${fmtNum(best.p90_m + zero)} msnm`
+          : `${fmtNum(best.p10_m)}–${fmtNum(best.p90_m)} m`;
+        const linRow = (state.fcShowLinear && best.lin_m !== null)
+          ? `<div class="tt-row"><span class="tt-k">Lineal (5d)</span><span class="tt-v">${fmtNum(valDisp(best.lin_m))}${unitSuffix}</span></div>`
+          : '';
+        tooltip.innerHTML = `
+          <div class="tt-head"><span>${escapeHtml(st.nombre)} (+${best.step}d)</span><span class="mono">${fmtDateDMY(best.iso)}</span></div>
+          <div class="tt-row"><span class="tt-k">Cascada</span><span class="tt-v">${fmtNum(best.val_m)} m</span></div>
+          ${cotaRow}
+          <div class="tt-row"><span class="tt-k">Banda 80 %</span><span class="tt-v">${rangeTxt}</span></div>
+          ${linRow}
+          <div style="margin-top:4px;color:var(--tooltip-muted);font-size:0.74rem;">Proyección estadística · Sin lluvias futuras</div>
+        `;
+      }
+      tooltip.classList.add('visible');
+
+      const px = (best.x / W) * rect.width;
+      const py = (best.y / H) * rect.height;
+      const tw = tooltip.offsetWidth || 210;
+      const th = tooltip.offsetHeight || 110;
+      let left = px + 14;
+      if (left + tw > rect.width - 8) left = px - tw - 14;
+      let top = py - th / 2;
+      if (top < 6) top = 6;
+      if (top + th > rect.height - 6) top = rect.height - th - 6;
+      tooltip.style.left = `${Math.max(6, left)}px`;
+      tooltip.style.top = `${top}px`;
+    };
+
+    overlay.addEventListener('mousemove', e => onMove(e.clientX));
+    overlay.addEventListener('touchstart', e => {
+      if (e.touches && e.touches[0]) onMove(e.touches[0].clientX);
+    }, { passive: true });
+    overlay.addEventListener('touchmove', e => {
+      if (e.touches && e.touches[0]) onMove(e.touches[0].clientX);
+    }, { passive: true });
+    overlay.addEventListener('mouseleave', () => {
+      crossLine.style.display = 'none';
+      focusDot.style.display = 'none';
+      tooltip.classList.remove('visible');
+    });
+    svg.appendChild(overlay);
+
+    // Resumen numérico (3 tarjetas)
+    const endC = fc[fc.length - 1];
+    const midH = horizon === 5 ? 3 : 5;
+    const midPt = fc[midH - 1];
+    const hk = String(horizon);
+    const maeC = st.mae_cas ? st.mae_cas[hk] : null;
+    const maeL = st.mae_lin ? st.mae_lin[hk] : null;
+    const maeHi = st.mae_cas_hi ? st.mae_cas_hi[hk] : null;
+    const imp = (maeC !== null && maeL) ? Math.round((1 - maeC / maeL) * 100) : null;
+
+    if (statsGrid) {
+      statsGrid.innerHTML = `
+        <div class="fc-stat-box">
+          <div class="fc-stat-label">Proyección +${midH} días (${fmtDDMM(midPt[0])})</div>
+          <div class="fc-stat-val fc-ok mono">${fmtNum(valDisp(midPt[1]))}${unitSuffix}</div>
+          <div class="fc-stat-sub mono">Banda 80 %: ${fmtNum(valDisp(midPt[2]))}–${fmtNum(valDisp(midPt[3]))}${unitSuffix}</div>
+        </div>
+        <div class="fc-stat-box">
+          <div class="fc-stat-label">Proyección +${horizon} días (${fmtDDMM(endC[0])})</div>
+          <div class="fc-stat-val fc-ok mono">${fmtNum(valDisp(endC[1]))}${unitSuffix}</div>
+          <div class="fc-stat-sub mono">Banda 80 %: ${fmtNum(valDisp(endC[2]))}–${fmtNum(valDisp(endC[3]))}${unitSuffix}</div>
+        </div>
+        <div class="fc-stat-box">
+          <div class="fc-stat-label">Error real +${horizon}d (${escapeHtml(st.span)})</div>
+          <div class="fc-stat-val mono">${maeC !== null ? `${fmtNum(maeC, 1)} cm` : '—'}${imp !== null ? ` <span style="font-size:0.82rem;font-weight:600;color:var(--ink-muted)">(−${imp} %)</span>` : ''}</div>
+          <div class="fc-stat-sub">${maeHi !== null ? `En crecidas: <strong class="mono">${fmtNum(maeHi, 1)} cm</strong>` : ''}</div>
+        </div>
+      `;
+    }
+
+    // Leyenda + pie
+    if (legend) {
+      const legItems = [
+        `<span class="leg-item"><span class="leg-line" style="background:${isMsnm ? 'var(--msnm)' : 'var(--river)'}"></span>Observado (15d)</span>`,
+        `<span class="leg-item"><span class="leg-line" style="background:var(--ok)"></span>Cascada + banda 80 %</span>`
+      ];
+      if (state.fcShowLinear) {
+        legItems.push(`<span class="leg-item"><span class="leg-line" style="background:var(--fc-linear)"></span>Referencia lineal (5d)</span>`);
+      }
+      if (showRecLabel) {
+        legItems.push(`<span class="leg-item"><span class="leg-line" style="background:var(--danger)"></span>Récord histórico</span>`);
+      }
+      legend.innerHTML = legItems.join('');
+    }
+
+    if (footNote) {
+      const nStr = st.n_samples ? Number(st.n_samples).toLocaleString('es-PY') : '';
+      footNote.textContent = `Banda P10–P90 calibrada sobre ${st.span}${nStr ? ` (${nStr} días)` : ''} · No incluye lluvias futuras.`;
+    }
+  }
+
   // ==================== TABLA (ESCRITORIO) + TARJETAS (MÓVIL) ====================
   function renderTable() {
     const tbody = document.getElementById('stationsTbody');
@@ -1597,6 +2108,9 @@
 
   function selectStation(stationId) {
     state.stationId = stationId;
+    if (state.forecastDb && state.forecastDb.estaciones && state.forecastDb.estaciones[stationId]) {
+      state.fcStationId = stationId;
+    }
     syncStationBoundsAndPeriod(true);
     renderAll();
     ensureStationHistory(stationId);
@@ -1709,6 +2223,30 @@
     document.getElementById('chkMax').addEventListener('change', e => { state.showMax = e.target.checked; renderHistSection(); });
     document.getElementById('chkMin').addEventListener('change', e => { state.showMin = e.target.checked; renderHistSection(); });
 
+    const fcSel = document.getElementById('fcStationSelect');
+    if (fcSel) {
+      fcSel.addEventListener('change', e => {
+        state.fcStationId = e.target.value;
+        renderForecastSection();
+      });
+    }
+    const fcHor = document.getElementById('fcHorizonToggle');
+    if (fcHor) {
+      fcHor.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-h]');
+        if (!btn) return;
+        state.fcHorizon = Number(btn.getAttribute('data-h')) || 7;
+        renderForecastSection();
+      });
+    }
+    const chkFcLin = document.getElementById('chkFcLinear');
+    if (chkFcLin) {
+      chkFcLin.addEventListener('change', e => {
+        state.fcShowLinear = e.target.checked;
+        renderForecastSection();
+      });
+    }
+
     document.getElementById('dateStartInput').addEventListener('change', e => {
       if (!e.target.value) return;
       const ms = parseIso(e.target.value);
@@ -1801,6 +2339,7 @@
         if (state.db) {
           renderProfileChart();
           renderHistSection();
+          renderForecastSection();
         }
       });
     };

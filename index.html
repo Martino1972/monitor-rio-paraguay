@@ -242,6 +242,61 @@
       </div>
     </section>
 
+    <!-- PROYECCIÓN DE TENDENCIA (MODELO DE CUENCA EN CASCADA) -->
+    <section class="card" id="forecastSection">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="fcTitle">Proyección de Tendencia — Asunción</h2>
+          <p class="card-subtitle" id="fcSubtitle">Últimos 15 días + proyección probabilística en cascada Norte → Sur (calibrada sobre el histórico completo DMH).</p>
+        </div>
+        <div class="toolbar">
+          <span class="pill pill-ok" id="fcModelBadge">Cascada N → S · Banda 80 %</span>
+        </div>
+      </div>
+
+      <div class="fc-controls">
+        <div class="control-group">
+          <label class="control-label" for="fcStationSelect">Estación (N → S)</label>
+          <select id="fcStationSelect"></select>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Horizonte</span>
+          <div class="seg" id="fcHorizonToggle" role="group" aria-label="Horizonte de proyección">
+            <button type="button" data-h="5">+5 días</button>
+            <button type="button" data-h="7" class="active">+7 días</button>
+            <button type="button" data-h="10">+10 días</button>
+          </div>
+        </div>
+
+        <label class="fc-check">
+          <input type="checkbox" id="chkFcLinear" />
+          <span>Referencia lineal (5d)</span>
+        </label>
+      </div>
+
+      <div id="fcUpstreamInfo" class="fc-upstream-strip">Cargando modelo de cuenca...</div>
+
+      <div class="chart-unit-strip">
+        <span id="fcUnitNote" class="mono"></span>
+        <span id="fcTouchHint" class="chart-scroll-hint">Tocá o deslizá sobre el gráfico para leer cada fecha</span>
+      </div>
+
+      <div id="fcTouchReadout" class="touch-readout" aria-live="polite"></div>
+
+      <div class="chart-wrap" id="fcChartWrap">
+        <svg id="fcSvg" class="chart-svg" role="img" aria-label="Proyección probabilística de nivel del Río Paraguay"></svg>
+        <div id="fcTooltip" class="chart-tooltip"></div>
+      </div>
+
+      <div id="fcStatsGrid" class="fc-stats-grid"></div>
+
+      <div class="fc-footer-row">
+        <div class="legend-inline fc-legend" id="fcLegend"></div>
+        <span id="fcFootNote" class="fc-footnote"></span>
+      </div>
+    </section>
+
     <!-- TABLA / TARJETAS DE ESTACIONES -->
     <section class="card">
       <div class="card-header">

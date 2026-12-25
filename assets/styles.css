@@ -27,6 +27,9 @@
   --warn-soft: #fef3c7;
   --ok: #15803d;
   --ok-soft: #dcfce7;
+  --fc-band: rgba(21, 128, 61, 0.16);
+  --fc-zone: rgba(21, 128, 61, 0.05);
+  --fc-linear: #7c3aed;
   --grid-line: #e2e8f0;
   --axis-line: #94a3b8;
   --label-bg: rgba(255, 255, 255, 0.9);
@@ -72,6 +75,9 @@ html[data-theme="dark"] {
   --warn-soft: rgba(251, 191, 36, 0.18);
   --ok: #4ade80;
   --ok-soft: rgba(74, 222, 128, 0.16);
+  --fc-band: rgba(74, 222, 128, 0.2);
+  --fc-zone: rgba(74, 222, 128, 0.06);
+  --fc-linear: #c084fc;
   --grid-line: #23324d;
   --axis-line: #64748b;
   --label-bg: rgba(19, 29, 49, 0.92);
@@ -1098,10 +1104,150 @@ html[data-layout="mobile"] footer {
   align-items: flex-start;
 }
 
+/* ==================== PROYECCIÓN DE TENDENCIA (CASCADA) ==================== */
+.fc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+.fc-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  cursor: pointer;
+  user-select: none;
+  margin-left: auto;
+}
+
+.fc-check input[type="checkbox"] {
+  accent-color: var(--fc-linear);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.fc-upstream-strip {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+
+.fc-upstream-strip strong {
+  color: var(--ink);
+}
+
+.fc-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.fc-stat-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+
+.fc-stat-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-soft);
+}
+
+.fc-stat-val {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-top: 2px;
+}
+
+.fc-stat-val.fc-ok {
+  color: var(--ok);
+}
+
+.fc-stat-sub {
+  font-size: 0.79rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.fc-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-top: 10px;
+}
+
+.fc-legend {
+  margin-top: 0;
+}
+
+.fc-footnote {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.fc-empty {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+  background: var(--surface-alt);
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+}
+
+html[data-layout="mobile"] .fc-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px;
+}
+
+html[data-layout="mobile"] .fc-controls select {
+  width: 100%;
+  min-height: 40px;
+  font-size: 0.92rem;
+}
+
+html[data-layout="mobile"] .fc-check {
+  margin-left: 0;
+  min-height: 32px;
+}
+
+html[data-layout="mobile"] .fc-stats-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
 /* Fallback CSS puro si JS aún no aplicó data-layout */
 @media (max-width: 760px) {
   .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fc-stats-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

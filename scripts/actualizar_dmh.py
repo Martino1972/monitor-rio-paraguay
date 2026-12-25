@@ -446,8 +446,10 @@ def main() -> int:
 
     after_snapshot = data_snapshot(db)
     summary_changed = after_snapshot != before_snapshot
+    proy_path = BASE_DIR / "data" / "proyecciones_cuenca.json"
+    need_forecast = summary_changed or hist_files_changed > 0 or not proy_path.exists()
 
-    if not summary_changed and hist_files_changed == 0:
+    if not need_forecast:
         print(
             f"Sin cambios en los datos reales ({actualizadas} estaciones verificadas, "
             f"corte {db['metadata']['fecha_corte']}). No se modifica ningún archivo."
@@ -457,6 +459,15 @@ def main() -> int:
     if summary_changed:
         db["metadata"]["actualizado_iso"] = ahora.isoformat(timespec="seconds")
         write_json_atomic(JSON_PATH, db, compact=False)
+
+    # Actualizar proyecciones en cascada sobre los datos históricos actualizados
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import generar_proyecciones  # type: ignore
+
+        generar_proyecciones.actualizar_proyecciones(force_recalibrate=False)
+    except Exception as exc:
+        print(f"Aviso: no se pudieron actualizar las proyecciones de cuenca ({exc}).", file=sys.stderr)
 
     asu = next((e for e in db["estaciones"] if e["id"] == "asuncion"), None)
     recs = sum(1 for e in db["estaciones"] if e.get("record_hoy"))
