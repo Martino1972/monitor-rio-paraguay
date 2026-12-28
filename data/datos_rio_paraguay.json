@@ -2,8 +2,8 @@
   "metadata": {
     "esquema_version": "1.0",
     "titulo": "Monitor Hidrológico — Río Paraguay (DMH)",
-    "fecha_corte": "2026-12-27",
-    "actualizado_iso": "2026-12-27T16:50:40-03:00",
+    "fecha_corte": "2026-12-28",
+    "actualizado_iso": "2026-12-28T08:40:02-03:00",
     "fuente": "Dirección de Meteorología e Hidrología (DMH - DINAC) / Armada Paraguaya / ANNP",
     "url_convencionales": "https://www.meteorologia.gov.py/nivel-rio/indexconvencional.php",
     "url_asuncion": "https://www.meteorologia.gov.py/nivel-rio/vermas_convencional.php?code=2000086218",
@@ -186,7 +186,7 @@
       "pais": "PY",
       "km": 1126,
       "cero_msnm": 70.1,
-      "fecha": "2026-12-27",
+      "fecha": "2026-12-28",
       "nivel_m": 6.71,
       "variacion_cm": 0,
       "min_hist_m": -1.58,
@@ -196,8 +196,8 @@
       "record_hoy": false,
       "dmh_code": "2000086010",
       "historico_inicio": "1970-03-14",
-      "historico_fin": "2026-12-27",
-      "historico_total": 20703
+      "historico_fin": "2026-12-28",
+      "historico_total": 20704
     },
     {
       "id": "murtinho",
@@ -226,9 +226,9 @@
       "pais": "PY",
       "km": 965,
       "cero_msnm": 67.8,
-      "fecha": "2026-12-27",
-      "nivel_m": 7.14,
-      "variacion_cm": -6,
+      "fecha": "2026-12-28",
+      "nivel_m": 7.06,
+      "variacion_cm": -8,
       "min_hist_m": 0.54,
       "min_hist_fecha": "2024-10-23",
       "max_hist_m": 7.7,
@@ -236,8 +236,8 @@
       "record_hoy": false,
       "dmh_code": "2000086009",
       "historico_inicio": "2015-12-23",
-      "historico_fin": "2026-12-27",
-      "historico_total": 4016
+      "historico_fin": "2026-12-28",
+      "historico_total": 4017
     },
     {
       "id": "vallemi",
@@ -246,9 +246,9 @@
       "pais": "PY",
       "km": 862,
       "cero_msnm": 64.9,
-      "fecha": "2026-12-27",
-      "nivel_m": 7.5,
-      "variacion_cm": -24,
+      "fecha": "2026-12-28",
+      "nivel_m": 7.4,
+      "variacion_cm": -10,
       "min_hist_m": 0.42,
       "min_hist_fecha": "1971-09-24",
       "max_hist_m": 8.56,
@@ -256,8 +256,8 @@
       "record_hoy": false,
       "dmh_code": "2000086088",
       "historico_inicio": "1971-07-21",
-      "historico_fin": "2026-12-27",
-      "historico_total": 20171
+      "historico_fin": "2026-12-28",
+      "historico_total": 20172
     },
     {
       "id": "concepcion",
@@ -266,9 +266,9 @@
       "pais": "PY",
       "km": 701,
       "cero_msnm": 60.8,
-      "fecha": "2026-12-27",
-      "nivel_m": 9.62,
-      "variacion_cm": -7,
+      "fecha": "2026-12-28",
+      "nivel_m": 9.54,
+      "variacion_cm": -8,
       "min_hist_m": 0.34,
       "min_hist_fecha": "1968-01-07",
       "max_hist_m": 9.7,
@@ -276,8 +276,8 @@
       "record_hoy": false,
       "dmh_code": "2000086134",
       "historico_inicio": "1909-10-01",
-      "historico_fin": "2026-12-27",
-      "historico_total": 42807
+      "historico_fin": "2026-12-28",
+      "historico_total": 42808
     },
     {
       "id": "antequera",
@@ -286,18 +286,18 @@
       "pais": "PY",
       "km": 618,
       "cero_msnm": 58.6,
-      "fecha": "2026-12-27",
-      "nivel_m": 8.94,
-      "variacion_cm": 3,
+      "fecha": "2026-12-28",
+      "nivel_m": 8.98,
+      "variacion_cm": 4,
       "min_hist_m": -0.49,
       "min_hist_fecha": "2024-10-31",
-      "max_hist_m": 8.94,
-      "max_hist_fecha": "2026-12-27",
+      "max_hist_m": 8.98,
+      "max_hist_fecha": "2026-12-28",
       "record_hoy": true,
       "dmh_code": "2000086184",
       "historico_inicio": "2019-09-15",
-      "historico_fin": "2026-12-27",
-      "historico_total": 2476
+      "historico_fin": "2026-12-28",
+      "historico_total": 2477
     },
     {
       "id": "rosario",
@@ -306,18 +306,18 @@
       "pais": "PY",
       "km": 551,
       "cero_msnm": 57.1,
-      "fecha": "2026-12-27",
-      "nivel_m": 9.21,
+      "fecha": "2026-12-28",
+      "nivel_m": 9.24,
       "variacion_cm": 3,
       "min_hist_m": -0.62,
       "min_hist_fecha": "2024-10-30",
-      "max_hist_m": 9.21,
-      "max_hist_fecha": "2026-12-27",
+      "max_hist_m": 9.24,
+      "max_hist_fecha": "2026-12-28",
       "record_hoy": true,
       "dmh_code": "2000086183",
       "historico_inicio": "1932-01-01",
-      "historico_fin": "2026-12-27",
-      "historico_total": 34662
+      "historico_fin": "2026-12-28",
+      "historico_total": 34663
     },
     {
       "id": "asuncion",
@@ -326,18 +326,18 @@
       "pais": "PY",
       "km": 390,
       "cero_msnm": 54.04,
-      "fecha": "2026-12-27",
-      "nivel_m": 9.17,
-      "variacion_cm": 8,
+      "fecha": "2026-12-28",
+      "nivel_m": 9.23,
+      "variacion_cm": 6,
       "min_hist_m": -1.61,
       "min_hist_fecha": "2024-11-02",
-      "max_hist_m": 9.17,
-      "max_hist_fecha": "2026-12-27",
+      "max_hist_m": 9.23,
+      "max_hist_fecha": "2026-12-28",
       "record_hoy": true,
       "dmh_code": "2000086218",
       "historico_inicio": "1904-01-01",
-      "historico_fin": "2026-12-27",
-      "historico_total": 44888
+      "historico_fin": "2026-12-28",
+      "historico_total": 44889
     },
     {
       "id": "ita_enramada",
@@ -346,18 +346,18 @@
       "pais": "PY",
       "km": 380,
       "cero_msnm": 53.75,
-      "fecha": "2026-12-27",
-      "nivel_m": 9.35,
-      "variacion_cm": 7,
+      "fecha": "2026-12-28",
+      "nivel_m": 9.44,
+      "variacion_cm": 9,
       "min_hist_m": -1.04,
       "min_hist_fecha": "2024-11-01",
-      "max_hist_m": 9.35,
-      "max_hist_fecha": "2026-12-27",
+      "max_hist_m": 9.44,
+      "max_hist_fecha": "2026-12-28",
       "record_hoy": true,
       "dmh_code": "2000086219",
       "historico_inicio": "2019-09-15",
-      "historico_fin": "2026-12-27",
-      "historico_total": 2613
+      "historico_fin": "2026-12-28",
+      "historico_total": 2614
     },
     {
       "id": "villeta",
@@ -366,18 +366,18 @@
       "pais": "PY",
       "km": 353,
       "cero_msnm": 52.85,
-      "fecha": "2026-12-27",
-      "nivel_m": 9.09,
-      "variacion_cm": 9,
+      "fecha": "2026-12-28",
+      "nivel_m": 9.19,
+      "variacion_cm": 10,
       "min_hist_m": -1.21,
       "min_hist_fecha": "2024-11-01",
-      "max_hist_m": 9.09,
-      "max_hist_fecha": "2026-12-27",
+      "max_hist_m": 9.19,
+      "max_hist_fecha": "2026-12-28",
       "record_hoy": true,
       "dmh_code": "2000086211",
       "historico_inicio": "1932-01-01",
-      "historico_fin": "2026-12-27",
-      "historico_total": 34623
+      "historico_fin": "2026-12-28",
+      "historico_total": 34624
     },
     {
       "id": "alberdi",
@@ -386,18 +386,18 @@
       "pais": "PY",
       "km": 230,
       "cero_msnm": 48.2,
-      "fecha": "2026-12-27",
-      "nivel_m": 10.37,
-      "variacion_cm": 23,
+      "fecha": "2026-12-28",
+      "nivel_m": 10.55,
+      "variacion_cm": 18,
       "min_hist_m": -0.77,
       "min_hist_fecha": "2024-11-08",
-      "max_hist_m": 10.37,
-      "max_hist_fecha": "2026-12-27",
+      "max_hist_m": 10.55,
+      "max_hist_fecha": "2026-12-28",
       "record_hoy": true,
       "dmh_code": "2000086254",
       "historico_inicio": "1988-06-16",
-      "historico_fin": "2026-12-27",
-      "historico_total": 14019
+      "historico_fin": "2026-12-28",
+      "historico_total": 14020
     },
     {
       "id": "pilar",
@@ -406,8 +406,8 @@
       "pais": "PY",
       "km": 147,
       "cero_msnm": 45.4,
-      "fecha": "2026-12-27",
-      "nivel_m": 9.37,
+      "fecha": "2026-12-28",
+      "nivel_m": 9.49,
       "variacion_cm": 12,
       "min_hist_m": -0.49,
       "min_hist_fecha": "1944-10-06",
@@ -416,8 +416,8 @@
       "record_hoy": false,
       "dmh_code": "2000086255",
       "historico_inicio": "1932-01-01",
-      "historico_fin": "2026-12-27",
-      "historico_total": 34663
+      "historico_fin": "2026-12-28",
+      "historico_total": 34664
     },
     {
       "id": "humaita",
@@ -426,18 +426,18 @@
       "pais": "PY",
       "km": 110,
       "cero_msnm": 44.1,
-      "fecha": "2026-12-27",
-      "nivel_m": 8.68,
+      "fecha": "2026-12-28",
+      "nivel_m": 8.78,
       "variacion_cm": 10,
       "min_hist_m": -0.25,
       "min_hist_fecha": "2021-10-02",
-      "max_hist_m": 8.68,
-      "max_hist_fecha": "2026-12-27",
+      "max_hist_m": 8.78,
+      "max_hist_fecha": "2026-12-28",
       "record_hoy": true,
       "dmh_code": "2000086252",
       "historico_inicio": "2019-03-19",
-      "historico_fin": "2026-12-27",
-      "historico_total": 2650
+      "historico_fin": "2026-12-28",
+      "historico_total": 2651
     }
   ],
   "series_historicas": {
@@ -496,11 +496,6 @@
         "2024-11-02",
         -1.61,
         "hito"
-      ],
-      [
-        "2026-09-28",
-        0.43,
-        "dmh"
       ],
       [
         "2026-09-29",
@@ -951,6 +946,11 @@
         "2026-12-27",
         9.17,
         "dmh"
+      ],
+      [
+        "2026-12-28",
+        9.23,
+        "dmh"
       ]
     ],
     "caceres": [
@@ -963,11 +963,6 @@
         "2023-03-29",
         5.47,
         "hito"
-      ],
-      [
-        "2026-09-28",
-        0.84,
-        "dmh"
       ],
       [
         "2026-09-29",
@@ -1425,11 +1420,6 @@
         "2024-10-16",
         -0.68,
         "hito"
-      ],
-      [
-        "2026-09-28",
-        1.28,
-        "dmh"
       ],
       [
         "2026-09-29",
@@ -1894,11 +1884,6 @@
         "hito"
       ],
       [
-        "2026-09-28",
-        2.84,
-        "dmh"
-      ],
-      [
         "2026-09-29",
         2.8,
         "dmh"
@@ -2361,11 +2346,6 @@
         "hito"
       ],
       [
-        "2026-09-28",
-        3.07,
-        "dmh"
-      ],
-      [
         "2026-09-29",
         3.03,
         "dmh"
@@ -2814,6 +2794,11 @@
         "2026-12-27",
         6.71,
         "dmh"
+      ],
+      [
+        "2026-12-28",
+        6.71,
+        "dmh"
       ]
     ],
     "murtinho": [
@@ -2826,11 +2811,6 @@
         "2024-10-24",
         0.53,
         "hito"
-      ],
-      [
-        "2026-09-28",
-        2.34,
-        "dmh"
       ],
       [
         "2026-09-29",
@@ -3295,11 +3275,6 @@
         "hito"
       ],
       [
-        "2026-09-28",
-        2.36,
-        "dmh"
-      ],
-      [
         "2026-09-29",
         2.34,
         "dmh"
@@ -3748,6 +3723,11 @@
         "2026-12-27",
         7.14,
         "dmh"
+      ],
+      [
+        "2026-12-28",
+        7.06,
+        "dmh"
       ]
     ],
     "vallemi": [
@@ -3760,11 +3740,6 @@
         "1982-06-24",
         8.56,
         "hito"
-      ],
-      [
-        "2026-09-28",
-        2.28,
-        "dmh"
       ],
       [
         "2026-09-29",
@@ -4195,6 +4170,11 @@
         "2026-12-27",
         7.5,
         "dmh"
+      ],
+      [
+        "2026-12-28",
+        7.4,
+        "dmh"
       ]
     ],
     "concepcion": [
@@ -4202,11 +4182,6 @@
         "1968-01-07",
         0.34,
         "hito"
-      ],
-      [
-        "2026-09-28",
-        1.66,
-        "dmh"
       ],
       [
         "2026-09-29",
@@ -4657,6 +4632,11 @@
         "2026-12-27",
         9.62,
         "dmh"
+      ],
+      [
+        "2026-12-28",
+        9.54,
+        "dmh"
       ]
     ],
     "antequera": [
@@ -4664,11 +4644,6 @@
         "2024-10-31",
         -0.49,
         "hito"
-      ],
-      [
-        "2026-09-28",
-        1.24,
-        "dmh"
       ],
       [
         "2026-09-29",
@@ -5069,6 +5044,11 @@
         "2026-12-27",
         8.94,
         "dmh"
+      ],
+      [
+        "2026-12-28",
+        8.98,
+        "dmh"
       ]
     ],
     "rosario": [
@@ -5076,11 +5056,6 @@
         "2024-10-30",
         -0.62,
         "hito"
-      ],
-      [
-        "2026-09-28",
-        1.09,
-        "dmh"
       ],
       [
         "2026-09-29",
@@ -5516,6 +5491,11 @@
         "2026-12-27",
         9.21,
         "dmh"
+      ],
+      [
+        "2026-12-28",
+        9.24,
+        "dmh"
       ]
     ],
     "ita_enramada": [
@@ -5523,11 +5503,6 @@
         "2024-11-01",
         -1.04,
         "hito"
-      ],
-      [
-        "2026-09-28",
-        0.9,
-        "dmh"
       ],
       [
         "2026-09-29",
@@ -5973,6 +5948,11 @@
         "2026-12-27",
         9.35,
         "dmh"
+      ],
+      [
+        "2026-12-28",
+        9.44,
+        "dmh"
       ]
     ],
     "villeta": [
@@ -5985,11 +5965,6 @@
         "2024-11-01",
         -1.21,
         "hito"
-      ],
-      [
-        "2026-09-28",
-        0.83,
-        "dmh"
       ],
       [
         "2026-09-29",
@@ -6435,6 +6410,11 @@
         "2026-12-27",
         9.09,
         "dmh"
+      ],
+      [
+        "2026-12-28",
+        9.19,
+        "dmh"
       ]
     ],
     "alberdi": [
@@ -6447,11 +6427,6 @@
         "2024-11-08",
         -0.77,
         "hito"
-      ],
-      [
-        "2026-09-28",
-        2.44,
-        "dmh"
       ],
       [
         "2026-09-29",
@@ -6902,6 +6877,11 @@
         "2026-12-27",
         10.37,
         "dmh"
+      ],
+      [
+        "2026-12-28",
+        10.55,
+        "dmh"
       ]
     ],
     "pilar": [
@@ -6914,11 +6894,6 @@
         "1983-05-29",
         10.05,
         "hito"
-      ],
-      [
-        "2026-09-28",
-        3.27,
-        "dmh"
       ],
       [
         "2026-09-29",
@@ -7369,6 +7344,11 @@
         "2026-12-27",
         9.37,
         "dmh"
+      ],
+      [
+        "2026-12-28",
+        9.49,
+        "dmh"
       ]
     ],
     "humaita": [
@@ -7381,11 +7361,6 @@
         "2021-10-02",
         -0.25,
         "hito"
-      ],
-      [
-        "2026-09-28",
-        3.4,
-        "dmh"
       ],
       [
         "2026-09-29",
@@ -7835,6 +7810,11 @@
       [
         "2026-12-27",
         8.68,
+        "dmh"
+      ],
+      [
+        "2026-12-28",
+        8.78,
         "dmh"
       ]
     ]
