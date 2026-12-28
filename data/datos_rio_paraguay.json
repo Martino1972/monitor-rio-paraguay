@@ -3,7 +3,7 @@
     "esquema_version": "1.0",
     "titulo": "Monitor Hidrológico — Río Paraguay (DMH)",
     "fecha_corte": "2026-12-28",
-    "actualizado_iso": "2026-12-28T08:40:02-03:00",
+    "actualizado_iso": "2026-12-28T19:33:16-03:00",
     "fuente": "Dirección de Meteorología e Hidrología (DMH - DINAC) / Armada Paraguaya / ANNP",
     "url_convencionales": "https://www.meteorologia.gov.py/nivel-rio/indexconvencional.php",
     "url_asuncion": "https://www.meteorologia.gov.py/nivel-rio/vermas_convencional.php?code=2000086218",
@@ -126,9 +126,9 @@
       "pais": "BR",
       "km": 2200,
       "cero_msnm": 112.1,
-      "fecha": "2026-12-27",
-      "nivel_m": 2.53,
-      "variacion_cm": -3,
+      "fecha": "2026-12-28",
+      "nivel_m": 2.43,
+      "variacion_cm": -10,
       "min_hist_m": 0.26,
       "min_hist_fecha": "2021-09-27",
       "max_hist_m": 5.47,
@@ -136,8 +136,8 @@
       "record_hoy": false,
       "dmh_code": "2000082003",
       "historico_inicio": "2021-09-27",
-      "historico_fin": "2026-12-27",
-      "historico_total": 1641
+      "historico_fin": "2026-12-28",
+      "historico_total": 1643
     },
     {
       "id": "ladario",
@@ -146,9 +146,9 @@
       "pais": "BR",
       "km": 1515,
       "cero_msnm": 82.4,
-      "fecha": "2026-12-27",
+      "fecha": "2026-12-28",
       "nivel_m": 1.43,
-      "variacion_cm": -2,
+      "variacion_cm": 0,
       "min_hist_m": -0.68,
       "min_hist_fecha": "2024-10-16",
       "max_hist_m": 4.24,
@@ -156,8 +156,8 @@
       "record_hoy": false,
       "dmh_code": "2000082001",
       "historico_inicio": "2019-03-19",
-      "historico_fin": "2026-12-27",
-      "historico_total": 2753
+      "historico_fin": "2026-12-28",
+      "historico_total": 2754
     },
     {
       "id": "bahia_negra",
@@ -206,9 +206,9 @@
       "pais": "BR",
       "km": 1005,
       "cero_msnm": 69.25,
-      "fecha": "2026-12-27",
-      "nivel_m": 7.14,
-      "variacion_cm": -8,
+      "fecha": "2026-12-28",
+      "nivel_m": 7.04,
+      "variacion_cm": -10,
       "min_hist_m": 0.53,
       "min_hist_fecha": "2024-10-24",
       "max_hist_m": 9.75,
@@ -216,8 +216,8 @@
       "record_hoy": false,
       "dmh_code": "2000082002",
       "historico_inicio": "1982-06-26",
-      "historico_fin": "2026-12-27",
-      "historico_total": 720
+      "historico_fin": "2026-12-28",
+      "historico_total": 721
     },
     {
       "id": "isla_margarita",
@@ -1360,6 +1360,11 @@
         "dmh"
       ],
       [
+        "2026-12-17",
+        2.26,
+        "dmh"
+      ],
+      [
         "2026-12-18",
         2.37,
         "dmh"
@@ -1407,6 +1412,11 @@
       [
         "2026-12-27",
         2.53,
+        "dmh"
+      ],
+      [
+        "2026-12-28",
+        2.43,
         "dmh"
       ]
     ],
@@ -1868,6 +1878,11 @@
       ],
       [
         "2026-12-27",
+        1.43,
+        "dmh"
+      ],
+      [
+        "2026-12-28",
         1.43,
         "dmh"
       ]
@@ -3260,6 +3275,11 @@
       [
         "2026-12-27",
         7.14,
+        "dmh"
+      ],
+      [
+        "2026-12-28",
+        7.04,
         "dmh"
       ]
     ],
